@@ -14,7 +14,17 @@
 .trigger:focus-visible, .panel :focus-visible { outline: 2px solid #5997f5; outline-offset: 2px; }
 .trigger svg, .brand svg { width: 20px; height: 20px; }
 .trigger i, .row i { display: block; width: 8px; height: 8px; background: var(--sb-state); border-radius: 50%; }
-.trigger i { position: absolute; top: -1px; right: 2px; }
+.trigger i {
+  position: absolute; top: -4px; right: -3px; display: grid; place-items: center;
+  width: 14px; height: 14px; color: #101923; font: bold 11px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 1px #101923, 0 0 0 2px #fff;
+}
+.trigger[data-state="queued"] i::after { content: "…"; }
+.trigger[data-state="running"] i::after { content: "›"; }
+.trigger[data-state="review"] i::after { content: "!"; }
+.trigger[data-state="failed"] i::after { content: "×"; }
+.trigger[data-state="done"] i::after { content: "✓"; }
+.trigger[data-state="cancelled"] i::after { content: "−"; }
 .trigger, .row { --sb-state: #92a1b4; }
 .trigger[data-state="running"], .row[data-state="running"] { --sb-state: #36bbda; }
 .trigger[data-state="review"], .row[data-state="review"] { --sb-state: #ffba52; }
