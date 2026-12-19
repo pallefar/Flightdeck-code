@@ -1,3 +1,5 @@
+import {SkybarAgents} from "../skybar/SkybarAgents";
+import {studioActivity, type DraftEvent} from "../skybar/studio-activity";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Workbench } from "../workbench/Workbench";
 import { StudioController } from "./controller";
@@ -103,6 +105,7 @@ function StudioSession({ controller: supplied, fetcher = (...args)=>fetch(...arg
   const [pendingHandoff,setPendingHandoff] = useState<{requestId:string;result:EditableWorkflowResult}|null>(null);
   const [openedRequest,setOpenedRequest] = useState<string|null>(null),[resourceInsertError,setResourceInsertError] = useState('');
   const state = useSyncExternalStore(controller.subscribe,controller.getState,controller.getState);
+  const workspaceState=useSyncExternalStore(workspaceController.subscribe,workspaceController.getState,workspaceController.getState);
   const workbenchState=useSyncExternalStore(controller.workbench.subscribe,controller.workbench.getState,controller.workbench.getState);
   const [token,setToken] = useState(''),[projectId,setProjectId] = useState(''),[prompt,setPrompt] = useState('');
   const [processScopeEpoch,setProcessScopeEpoch]=useState(0),[processPending,setProcessPending]=useState(false);
@@ -250,7 +253,26 @@ function StudioSession({ controller: supplied, fetcher = (...args)=>fetch(...arg
     if(!usableSelection||!connectionId){openSettingsFor(knownAnthropicConfigured||connection?.connections.some(item=>item.id==='anthropic'&&item.status==='configured')?'selection':'anthropic');return;}
     revokeReuseContext();setAnswers({});setConnectionHelp(false);void controller.submit({connectionId,prompt,...(projectId?{projectId}:{}),...(authoringEngine==='native-v1'?{authoringEngine:'native-v1' as const}:{})},token);
   }
-  return <StudioShell area={view} onNavigate={navigate} onConnectionSettings={openConnectionSettings} onAnthropicSetup={openAnthropicSetup} project={projectId} model={selectedModel?`${selectedModel.label} · ${selectedModel.status} · not-probed${selectedModel.model?` · ${selectedModel.model}`:''}`:''} graphName={editorGraph?.name??'Untitled workflow'} motion={motion} onMotion={()=>setMotion(value=>!value)} appearance={appearance} onAppearance={setAppearance} voiceTools={<StudioVoiceMenu active={chatActive&&!anthropicSetupOpen} disabled={busy||connectionHelp||anthropicSetupOpen} scopeKey={voiceScopeKey} onDictation={text=>{editPrompt(current=>`${current}${current.trim()?' ':''}${text}`.slice(0,8000));navigate('studio');}}/>}>
+  const checkedProject=!!token && !!projectId && !checking && !connectionHelp && connection?.projectId===projectId;
+  const matchingWorkspace=checkedProject && workspaceState.connected && workspaceController.matchesScope(projectId, token);
+  const saved=matchingWorkspace && !!workspaceState.draft && !workspaceState.dirty;
+  const execution=saved ? workspaceState.runs?.find(run => run.projectId===projectId
+    && run.draftId===workspaceState.draft?.id && run.draftRevision===workspaceState.draft.revision)?.state : null;
+  const draft:DraftEvent = !result ? null
+    : result.status==='workflow-proposed' || result.status==='workflow-graph-proposed' ? 'workflow'
+    : outcome?.status==='proposed' ? 'subapp'
+    : outcome?.status==='needs_input' ? 'questions'
+    : result.status==='model-request-refused' && result.review ? (controller.skillSendReviewCurrent ? 'context' : 'changed')
+    : 'refused';
+  const activity=studioActivity({
+    phase:state.phase, draft, process:processPending?'preparing':processSourceCurrent?'received':null,
+    workspace:matchingWorkspace ? workspaceState.phase : null, execution:execution ?? null, saved,
+  });
+  const reviewArea=activity.review;
+  const [activityPortal, setActivityPortal]=useState<HTMLDivElement|null>(null);
+  const agentTools=checkedProject && activityPortal && <SkybarAgents app="flightdeck-studio" runs={activity.runs} portalTarget={activityPortal}
+    {...(reviewArea && !processPending ? {onReview:()=>navigate(reviewArea)} : {})} />;
+  return <><div className="studio-activity-portal" ref={setActivityPortal} /><StudioShell agentTools={agentTools} area={view} onNavigate={navigate} onConnectionSettings={openConnectionSettings} onAnthropicSetup={openAnthropicSetup} project={projectId} model={selectedModel?`${selectedModel.label} · ${selectedModel.status} · not-probed${selectedModel.model?` · ${selectedModel.model}`:''}`:''} graphName={editorGraph?.name??'Untitled workflow'} motion={motion} onMotion={()=>setMotion(value=>!value)} appearance={appearance} onAppearance={setAppearance} voiceTools={<StudioVoiceMenu active={chatActive&&!anthropicSetupOpen} disabled={busy||connectionHelp||anthropicSetupOpen} scopeKey={voiceScopeKey} onDictation={text=>{editPrompt(current=>`${current}${current.trim()?' ':''}${text}`.slice(0,8000));navigate('studio');}}/>}>
     <VoiceNarration id={`${state.transcript.at(-1)?.requestId??'idle'}:${state.phase}`} text={voiceReceipt} active={chatActive&&!anthropicSetupOpen}/><style>{STUDIO_CSS}</style><div className="studio-builder-grid" data-entry="chat-first" data-home={state.transcript.length===0?'empty':'conversation'} data-area={view} data-conversation={chatHidden?'hidden':'visible'} hidden={!chatActive} inert={!chatActive}>
       {handoff&&handoff.requestId===state.acceptedRequestId&&handoff.result===result&&view===handoff.target&&<AcceptedHandoff receipt={handoff} onDismiss={dismissHandoff}/>}
       <section className="studio-chat" aria-label="Draft builder conversation" hidden={chatHidden} inert={chatHidden}>
@@ -329,7 +351,7 @@ function StudioSession({ controller: supplied, fetcher = (...args)=>fetch(...arg
     <ProcessStudio active={view==='process'} scopeEpoch={processScopeEpoch} projectId={projectId} buildAvailable={processAvailable} buildUnavailableReason={aiBusy||workbenchState.busy?'Wait for current AI authoring to settle before building a process draft.':connection?.projectId===projectId&&connection.processBuild!=='registered-templates-v1'?'This server does not advertise registered-template builds. No model fallback or automatic request is made.':'Authenticate and check the current project to enable registered-template builds. No model is required.'} onBuild={buildProcess} onOpenStudio={()=>navigate('studio')} onConnectionSettings={openConnectionSettings} {...(processSourceCurrent?{onOpenGeneratedSource:openProcessSource}:{})}/>
     <section ref={resourcesArea} tabIndex={-1} hidden={view!=='resources'} inert={view!=='resources'} aria-label="Resources area"><ResourceLibrary projectId={projectId} token={token} fetcher={fetcher} onCredentials={openConnectionSettings} onSelectResource={selection=>{if(!token||!projectId||resourceScope.current.token!==token||resourceScope.current.projectId!==projectId)return;const inserted=editorHandle.current?.insertResource(selection);if(inserted?.ok){setResourceInsertError('');navigate('editor');}else setResourceInsertError(inserted?.error??'Workflow editor unavailable. Resource was not inserted.');}}/>{resourceInsertError&&<p role="alert">{resourceInsertError}</p>}</section>
     <section ref={approvalsArea} tabIndex={-1} hidden={view!=='approvals'} inert={view!=='approvals'} aria-label="Approvals area"><WorkflowApprovals projectId={projectId} token={token} fetcher={fetcher} active={view==='approvals'} onCredentials={openConnectionSettings}/></section>
-  </StudioShell>;
+  </StudioShell></>;
 }
 
 const STUDIO_CSS = `

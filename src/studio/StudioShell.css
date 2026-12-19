@@ -111,3 +111,16 @@
  .studio-shell .studio-context-status{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-size:9px}
  .studio-shell .studio-main{padding:6px 8px 8px}
 }
+
+.studio-shell .studio-context > button[aria-haspopup="dialog"] {
+  flex: none;
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 12px;
+  border-radius: 20px;
+}
+/* Keep Follow work clear of the composer and its Create draft / Cancel controls. */
+.studio-activity-portal > aside[aria-label="Following activity"] {
+  top: max(96px, env(safe-area-inset-top));
+  bottom: auto;
+}
