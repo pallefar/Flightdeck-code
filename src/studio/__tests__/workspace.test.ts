@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -23,7 +24,7 @@ const transport: typeof fetch = async (url, init) => {
   const response = await app.inject({ method: (init?.method ?? 'GET') as 'GET' | 'POST' | 'PUT', url: String(url), headers: Object.fromEntries(new Headers(init?.headers).entries()), ...(init?.body ? { payload: String(init.body) } : {}) });
   return new Response(response.body, { status: response.statusCode, headers: response.headers as Record<string, string> });
 };
-beforeEach(async () => { dir = await mkdtemp(join(await realpath(process.env.TMPDIR!), 'workspace-ui-')); file = join(dir, 'workspace.json'); mount(); });
+beforeEach(async () => { dir = await mkdtemp(join(await realpath(tmpdir()), 'workspace-ui-')); file = join(dir, 'workspace.json'); mount(); });
 afterEach(async () => { await app.close(); await rm(dir, { recursive: true, force: true }); });
 it('creates, validates, lists and reloads a real durable draft through browser client', async () => {
   const client = new WorkspaceClient('project-one', fixtureToken, transport);
