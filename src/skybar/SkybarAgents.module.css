@@ -71,3 +71,34 @@
 .monitor .summary span { display: block; min-width: 0; color: #b6c8d9; overflow-wrap: anywhere; }
 .monitor .summary strong { color: #f1f6ff; }
 .monitor .close { font-size: 20px; }
+.heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+.panel .heading h2 { margin: 0; overflow-wrap: anywhere; }
+.panel .heading select {
+  display: block; width: auto; height: auto; min-height: 32px; border-radius: 9px;
+  padding: 4px 8px; border: 1px solid #536274; background: #192b3a; color: #e7f2ff;
+  font: inherit; font-size: 13px; appearance: auto; cursor: pointer;
+}
+.panel[data-appearance="light"], .monitor[data-appearance="light"] {
+  color-scheme: light; color: #13293a; background: #fff; border-color: #c9d6dd;
+  box-shadow: 0 16px 54px rgba(13, 47, 59, .18);
+}
+.panel[data-appearance="light"] .inner { background: radial-gradient(ellipse at 0 0, #e0f6f1, transparent 67%); }
+.panel[data-appearance="light"] .brand, .panel[data-appearance="light"] a,
+.panel[data-appearance="light"] summary, .monitor[data-appearance="light"] .summary svg { color: #006960; }
+.panel[data-appearance="light"] .row, .panel[data-appearance="light"] .bottom { border-color: #d3e2e8; }
+.panel[data-appearance="light"] strong, .monitor[data-appearance="light"] button,
+.monitor[data-appearance="light"] .summary strong { color: #102837; }
+.panel[data-appearance="light"] .row span, .panel[data-appearance="light"] p,
+.panel[data-appearance="light"] .empty, .monitor[data-appearance="light"] .summary span { color: #425f70; }
+.panel[data-appearance="light"] .filters button[aria-pressed="false"],
+.panel[data-appearance="light"] select { background: #fff; color: #234552; border-color: #a7bec9; }
+.panel[data-appearance="light"] .filters button[aria-pressed="true"], .panel[data-appearance="light"] .review {
+  color: white; background: #006e60;
+}
+.panel[data-appearance="light"] .follow, .panel[data-appearance="light"] .close,
+.panel[data-appearance="light"] code { background: #d7eee9; color: #10584e; }
+.panel[data-appearance="light"] .row { --sb-state: #546272; }
+.panel[data-appearance="light"] .row[data-state="running"] { --sb-state: #006182; }
+.panel[data-appearance="light"] .row[data-state="review"] { --sb-state: #8b4700; }
+.panel[data-appearance="light"] .row[data-state="failed"] { --sb-state: #ab2538; }
+.panel[data-appearance="light"] .row[data-state="done"] { --sb-state: #066854; }
